@@ -1,0 +1,36 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Fire TV",
+        "description": "Enter the Fire TV's IP address. On submit the TV shows a 4-digit PIN.",
+        "data": {
+          "host": "Host",
+          "friendly_name": "Remote name shown on the TV"
+        }
+      },
+      "pin": {
+        "title": "Enter PIN",
+        "description": "Enter the 4-digit PIN shown on the TV.",
+        "data": {
+          "pin": "PIN"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "Invalid authentication",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "Device is already configured"
+    }
+  },
+  "entity": {
+    "remote": {
+      "remote": {
+        "name": "Remote"
+      }
+    }
+  }
+}
