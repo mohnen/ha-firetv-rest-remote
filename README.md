@@ -3,14 +3,30 @@
 Home Assistant custom integration that controls an Amazon Fire TV over the
 network — fast key injection, no IR.
 
+Built for [Melodious](https://github.com/schlambos/harmony-hub-control):
+Melodious controls Android TVs via Google's Android TV Remote protocol, which
+Fire OS doesn't ship — and its Bluetooth-keyboard fallback is noticeably
+laggy on a Fire TV. This integration gives Home Assistant a ~15 ms remote
+instead; Melodious' HA-device sync maps the button entities onto Harmony hub
+keys and activities.
+
 ## Architecture
 
-Fire TVs (at least the Stick Lite, `anna`, Fire OS 9) ship **no usable remote
+Fire TVs (e.g. the Omni series, Fire OS 9) ship **no usable remote
 control API**: neither Google's Android TV Remote protocol (`:6466`) nor
 Amazon's own remote-app service (`:8080`; the `com.amazon.storm.lightning` /
 whisperplay server isn't even on the system image). Plain ADB works but costs
 **~1 s per keypress** (every `input keyevent` spawns a Java process on a weak
 CPU).
+
+More precisely: the REST API Amazon's *Fire TV remote app* uses (`:8009` DIAL
++ PIN-paired `:8080` HTTPS) is served by the `com.amazon.dialservice` and
+`com.amazon.whisperplay` packages. On TV-based Fire OS devices those binaries
+are stripped from the system image entirely — `pm` answers
+`NameNotFoundException` — and on sticks they are a standard casualty of
+debloat scripts (`pm disable`). Either way nothing ever binds `:8009`/`:8080`,
+so there is no REST endpoint to talk to, and no amount of rebooting changes
+that.
 
 So this project runs a tiny daemon **on the stick itself**: a 3 KB dex jar
 (`device/inject.jar`, source `device/InjectServer.java`) executed once via adb
@@ -86,6 +102,13 @@ Key commands: `dpad_up/down/left/right`, `select`, `back`, `home`, `menu`,
 `api.py`).
 
 `remote.turn_on` sends `power`, `remote.turn_off` sends `sleep`.
+
+## Tested on
+
+- **Amazon Fire TV Omni series** (Fire OS 9) — full key set including
+  `hdmi_1`–`hdmi_3`. Note that Fire OS maps HDMI inputs to keycodes
+  **243–245**, not AOSP's `TV_INPUT_HDMI_*` values (242+); on other models
+  verify with `adb shell input keyevent`.
 
 ## Development
 
