@@ -56,3 +56,19 @@ sends `sleep`.
 uv sync           # installs homeassistant + ruff dev deps
 uv run ruff check custom_components
 ```
+
+### Deploying to Home Assistant (private repo)
+
+`deploy.ps1` pushes `custom_components/firetv_rest_remote` to HA over SMB via
+the `192.168.178.132` jump host:
+
+```powershell
+$env:JUMP_USER="Markus"; $env:JUMP_PASS="…"
+$env:HA_SMB_USER="homeassistant"; $env:HA_SMB_PASS="…"
+.\deploy.ps1            # copy only
+.\deploy.ps1 -Restart   # copy + restart HA (needs $env:HA_TOKEN)
+```
+
+Then restart Home Assistant (Settings → System → Restart) — Python changes
+are not picked up by reloading the config entry.
+
