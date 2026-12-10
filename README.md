@@ -98,17 +98,19 @@ bridge them to Harmony via Melodious' HA-device sync — plus a `remote` entity:
 Key commands: `dpad_up/down/left/right`, `select`, `back`, `home`, `menu`,
 `settings`, `power`, `sleep`, `volume_up/down`, `mute`, `play_pause`, `stop`,
 `next`, `previous`, `rewind`, `fast_forward`, `channel_up/down`, `search`,
-`info`, `input` (input menu), `hdmi_1`–`hdmi_4` (Android keycodes in
-`api.py`).
+`pairing` (Fire OS remote-pairing screen), `input` (input menu),
+`hdmi_1`–`hdmi_4` (Android keycodes in `api.py`).
 
 `remote.turn_on` sends `power`, `remote.turn_off` sends `sleep`.
 
 ## Tested on
 
 - **Amazon Fire TV Omni series** (Fire OS 9) — full key set including
-  `hdmi_1`–`hdmi_3`. Note that Fire OS maps HDMI inputs to keycodes
-  **243–245**, not AOSP's `TV_INPUT_HDMI_*` values (242+); on other models
-  verify with `adb shell input keyevent`.
+  `hdmi_1`–`hdmi_3`. Note that Fire OS remaps several keycodes versus AOSP:
+  HDMI inputs are **243–245** (not `TV_INPUT_HDMI_*` = 242+) and keycode
+  **165** (`KEYCODE_INFO` upstream) opens the *remote pairing* screen — hence
+  `pairing` instead of `info`. On other models verify with
+  `adb shell input keyevent`.
 
 ## Development
 

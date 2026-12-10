@@ -36,7 +36,7 @@ _FRIENDLY = {
     "channel_up": "Channel up",
     "channel_down": "Channel down",
     "search": "Search",
-    "info": "Info",
+    "pairing": "Pair remote",
     "input": "Input menu",
     "hdmi_1": "HDMI 1",
     "hdmi_2": "HDMI 2",

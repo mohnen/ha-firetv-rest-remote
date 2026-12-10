@@ -35,7 +35,7 @@ KEYCODES = {
     "channel_up": 166,
     "channel_down": 167,
     "search": 84,
-    "info": 165,
+    "pairing": 165,
     "input": 178,
     "hdmi_1": 243,
     "hdmi_2": 244,
