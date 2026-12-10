@@ -65,7 +65,9 @@ the stick.
 
 ## Usage
 
-The integration provides a `remote` entity:
+The integration provides a **`button` entity per key** (`button.fire_tv_d_pad_up`,
+`button.fire_tv_back`, …) — press them directly from dashboards, scripts, or
+bridge them to Harmony via Melodious' HA-device sync — plus a `remote` entity:
 
 ```yaml
 - action: remote.send_command

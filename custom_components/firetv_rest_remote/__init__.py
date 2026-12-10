@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 
 from .device import FireTVDevice
 
-PLATFORMS: list[Platform] = [Platform.REMOTE]
+PLATFORMS: list[Platform] = [Platform.REMOTE, Platform.BUTTON]
 
 type FireTVRestRemoteConfigEntry = ConfigEntry[FireTVDevice]
 
