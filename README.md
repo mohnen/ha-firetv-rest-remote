@@ -1,4 +1,4 @@
-# Fire TV REST Remote
+# <img src="custom_components/firetv_rest_remote/brand/icon.png" width="64" align="right"> Fire TV REST Remote
 
 Home Assistant custom integration that controls an Amazon Fire TV over the
 network — fast key injection, no IR.
