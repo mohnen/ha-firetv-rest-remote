@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Connect to Fire TV",
-        "description": "Enter the Fire TV's IP address. The inject daemon must be running on it (see README).",
+        "description": "Enter the Fire TV's IP address. The inject daemon is installed automatically over adb — on first connect the TV may show an 'Allow USB debugging' prompt (choose always allow).",
         "data": {
           "host": "Host"
         }
       }
     },
     "error": {
-      "cannot_connect": "Failed to connect — is inject.jar running on the device?",
+      "cannot_connect": "Failed to connect — is adb debugging enabled and the TV's authorization prompt accepted?",
       "unknown": "Unexpected error"
     },
     "abort": {
