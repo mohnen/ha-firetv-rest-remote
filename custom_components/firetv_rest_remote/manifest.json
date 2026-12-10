@@ -1,6 +1,6 @@
 {
   "domain": "firetv_rest_remote",
-  "name": "Fire TV REST Remote",
+  "name": "Amazon Fire TV REST Remote",
   "codeowners": ["@mohnen"],
   "config_flow": true,
   "dependencies": [],
