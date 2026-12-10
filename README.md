@@ -82,7 +82,8 @@ bridge them to Harmony via Melodious' HA-device sync — plus a `remote` entity:
 Key commands: `dpad_up/down/left/right`, `select`, `back`, `home`, `menu`,
 `settings`, `power`, `sleep`, `volume_up/down`, `mute`, `play_pause`, `stop`,
 `next`, `previous`, `rewind`, `fast_forward`, `channel_up/down`, `search`,
-`info` (Android keycodes in `api.py`).
+`info`, `input` (input menu), `hdmi_1`–`hdmi_4` (Android keycodes in
+`api.py`).
 
 `remote.turn_on` sends `power`, `remote.turn_off` sends `sleep`.
 

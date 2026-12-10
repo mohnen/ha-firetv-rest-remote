@@ -37,6 +37,11 @@ _FRIENDLY = {
     "channel_down": "Channel down",
     "search": "Search",
     "info": "Info",
+    "input": "Input menu",
+    "hdmi_1": "HDMI 1",
+    "hdmi_2": "HDMI 2",
+    "hdmi_3": "HDMI 3",
+    "hdmi_4": "HDMI 4",
 }
 
 

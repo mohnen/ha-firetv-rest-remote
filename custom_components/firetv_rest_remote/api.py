@@ -36,6 +36,11 @@ KEYCODES = {
     "channel_down": 167,
     "search": 84,
     "info": 165,
+    "input": 178,
+    "hdmi_1": 242,
+    "hdmi_2": 243,
+    "hdmi_3": 244,
+    "hdmi_4": 245,
 }
 
 DEFAULT_PORT = 16999
