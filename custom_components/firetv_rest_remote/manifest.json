@@ -1,13 +1,13 @@
 {
+  "domain": "firetv_rest_remote",
+  "name": "Fire TV REST Remote",
   "codeowners": ["@mohnen"],
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/mohnen/ha-firetv-rest-remote",
-  "domain": "firetv_rest_remote",
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/mohnen/ha-firetv-rest-remote/issues",
-  "name": "Fire TV REST Remote",
-  "requirements": ["adb-shell[async]==0.4.4"],
+  "requirements": ["adb-shell[async]>=0.4.4"],
   "version": "0.2.0"
 }
