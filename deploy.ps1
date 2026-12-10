@@ -58,6 +58,19 @@ try {
             net use $share /delete | Out-Null
             Remove-Item -Recurse -Force $Stage -ErrorAction SilentlyContinue
         }
+        if ($Token) {
+            # "restart required" notification in the HA UI after every deploy
+            $body = @{
+                title           = "Fire TV REST Remote updated"
+                message         = "New files were deployed to custom_components. Restart Home Assistant to load them."
+                notification_id = "firetv_rest_remote_update"
+            } | ConvertTo-Json -Compress
+            $code = curl.exe -s -o NUL -w "%{http_code}" -X POST `
+                "http://${HaHost}/api/services/persistent_notification/create" `
+                -H "Authorization: Bearer $Token" `
+                -H "Content-Type: application/json" -d $body
+            Write-Host "Restart notification: HTTP $code"
+        }
         if ($DoRestart) {
             if (-not $Token) {
                 Write-Warning "-Restart needs HA_TOKEN / -HaToken (long-lived access token)"
