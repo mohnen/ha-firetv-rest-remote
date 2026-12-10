@@ -7,6 +7,9 @@
         "data": {
           "host": "[%key:common::config_flow::data::host%]"
         }
+      },
+      "discovery_confirm": {
+        "description": "Discovered an Amazon Fire TV at {host}. The inject daemon will be installed automatically over adb — the TV may show an 'Allow USB debugging' prompt (choose always allow). Set it up?"
       }
     },
     "error": {
