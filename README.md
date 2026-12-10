@@ -30,13 +30,19 @@ remote press → Harmony hub → HA (this integration) → TCP :16999 → inject
 ## Device setup
 
 The integration ships `inject.jar` inside the package and can install + start
-it itself over adb (`adb-shell`). Requirements on the stick:
+it itself over adb (`adb-shell`). One-time manual steps on the stick:
 
-- **ADB debugging over network enabled** (`Settings → My Fire TV → Developer
-  Options → ADB debugging`); it survives reboots on Fire OS.
-- **One-time authorization:** the first time HA connects, the TV shows an
-  "Allow USB debugging?" prompt — check *always allow*. Until then the
-  integration logs a warning and can't start the daemon.
+1. **Enable Developer Options** — on Fire OS 7+ they are hidden:
+   `Settings → My Fire TV → About`, highlight the device name and press
+   **Select** ~7 times until "You are already a developer" appears.
+2. **Enable ADB debugging** — `Settings → My Fire TV → Developer Options →
+   ADB debugging` → **On** (Fire OS also exposes it as "ADB over network";
+   both lead to `:5555`). It survives reboots.
+3. **Authorize Home Assistant once** — the first time the integration connects,
+   the TV shows an "Allow USB debugging?" prompt with a fingerprint — check
+   *Always allow from this computer* and confirm with the TV's remote (or the
+   Amazon Fire TV remote app). Until then the integration logs a warning and
+   can't start the daemon.
 
 After that the watchdog is automatic: whenever `:16999` is dead (stick
 reboot, crash) the next command (or the setup probe) pushes the jar and
