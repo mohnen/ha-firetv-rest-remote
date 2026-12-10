@@ -3,26 +3,21 @@
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_TOKEN, Platform
+from homeassistant.const import CONF_HOST, Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .api import FireTVClient
+from .api import InjectClient
 
 PLATFORMS: list[Platform] = [Platform.REMOTE]
 
-type FireTVRestRemoteConfigEntry = ConfigEntry[FireTVClient]
+type FireTVRestRemoteConfigEntry = ConfigEntry[InjectClient]
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: FireTVRestRemoteConfigEntry
 ) -> bool:
     """Set up Fire TV REST Remote from a config entry."""
-    entry.runtime_data = FireTVClient(
-        async_get_clientsession(hass),
-        entry.data[CONF_HOST],
-        entry.data[CONF_TOKEN],
-    )
+    entry.runtime_data = InjectClient(entry.data[CONF_HOST])
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 

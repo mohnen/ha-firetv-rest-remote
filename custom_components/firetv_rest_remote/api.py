@@ -1,133 +1,98 @@
-"""Client for the Fire TV remote-app HTTPS API on port 8080."""
+"""Client for the on-device inject daemon (device/inject.jar).
+
+The daemon listens on TCP :16999 and speaks a line protocol:
+KEY/DOWN/UP <android keycode> -> "ok"/"err". It injects keys via
+InputManager.injectInputEvent as the shell user, so it needs the daemon
+running on the stick (see device/install.ps1).
+"""
 
 from __future__ import annotations
 
 import asyncio
-from typing import Any
 
-import aiohttp
+# android.view.KeyEvent key codes
+KEYCODES = {
+    "dpad_up": 19,
+    "dpad_down": 20,
+    "dpad_left": 21,
+    "dpad_right": 22,
+    "select": 23,
+    "back": 4,
+    "home": 3,
+    "menu": 82,
+    "settings": 176,
+    "power": 26,
+    "sleep": 223,
+    "volume_up": 24,
+    "volume_down": 25,
+    "mute": 164,
+    "play_pause": 85,
+    "stop": 86,
+    "next": 87,
+    "previous": 88,
+    "rewind": 89,
+    "fast_forward": 90,
+    "channel_up": 166,
+    "channel_down": 167,
+    "search": 84,
+    "info": 165,
+}
 
-from .const import API_KEY, DIAL_PORT, FIRETV_PORT
+DEFAULT_PORT = 16999
 
 
-class FireTVConnectionError(Exception):
-    """The Fire TV could not be reached."""
+class InjectConnectionError(Exception):
+    """The inject daemon could not be reached or rejected the command."""
 
 
-class FireTVAuthError(Exception):
-    """PIN was rejected or the client token is invalid/missing."""
+class InjectClient:
+    """Persistent TCP client for the inject daemon."""
 
-
-class FireTVClient:
-    """Wrap the undocumented Fire TV remote-app REST API.
-
-    Pairing flow: ``async_pin_display`` makes the TV show a 4-digit PIN,
-    ``async_pin_verify`` exchanges it for the client token used on every
-    subsequent request.
-    """
-
-    def __init__(
-        self,
-        session: aiohttp.ClientSession,
-        host: str,
-        token: str | None = None,
-    ) -> None:
+    def __init__(self, host: str, port: int = DEFAULT_PORT) -> None:
         """Initialise the client."""
-        self._session = session
         self.host = host
-        self.token = token
-        self._base = f"https://{host}:{FIRETV_PORT}"
+        self.port = port
+        self._reader: asyncio.StreamReader | None = None
+        self._writer: asyncio.StreamWriter | None = None
+        self._lock = asyncio.Lock()
 
-    def _headers(self) -> dict[str, str]:
-        headers = {
-            "X-Api-Key": API_KEY,
-            "User-Agent": "okhttp/4.10.0",
-            "Content-Type": "application/json; charset=utf-8",
-        }
-        if self.token:
-            headers["X-Client-Token"] = self.token
-        return headers
-
-    async def _request(
-        self,
-        method: str,
-        url: str,
-        *,
-        json: dict[str, Any] | None = None,
-    ) -> Any:
-        try:
-            async with asyncio.timeout(10):
-                resp = await self._session.request(
-                    method,
-                    url,
-                    headers=self._headers(),
-                    json=json,
-                    ssl=False,
-                )
-        except (aiohttp.ClientError, TimeoutError) as err:
-            raise FireTVConnectionError(f"Cannot reach {url}: {err}") from err
-        if resp.status in (401, 403):
-            raise FireTVAuthError(f"{url} rejected the client token")
-        if resp.status >= 400:
-            raise FireTVConnectionError(f"{url} returned HTTP {resp.status}")
-        text = await resp.text()
-        if not text:
-            return None
-        return await resp.json()
-
-    async def async_wake(self) -> None:
-        """Wake the device / activate the remote service via DIAL."""
-        await self._request(
-            "POST", f"http://{self.host}:{DIAL_PORT}/apps/FireTVRemote"
-        )
-
-    async def async_pin_display(self, friendly_name: str) -> None:
-        """Ask the TV to display a 4-digit pairing PIN."""
-        await self._request(
-            "POST",
-            f"{self._base}/v1/FireTV/pin/display",
-            json={"friendlyName": friendly_name},
-        )
-
-    async def async_pin_verify(self, pin: str) -> str:
-        """Exchange the displayed PIN for a client token."""
-        result = await self._request(
-            "POST", f"{self._base}/v1/FireTV/pin/verify", json={"pin": pin}
-        )
-        token = (result or {}).get("description") or ""
-        if not token:
-            raise FireTVAuthError("PIN was rejected")
-        self.token = token
-        return token
+    async def _send(self, line: str) -> bool:
+        """Send one command line, reconnecting once on failure."""
+        async with self._lock:
+            for attempt in range(2):
+                try:
+                    if self._writer is None or self._writer.is_closing():
+                        self._reader, self._writer = await asyncio.wait_for(
+                            asyncio.open_connection(self.host, self.port), 10
+                        )
+                    self._writer.write(line.encode() + b"\n")
+                    await self._writer.drain()
+                    resp = await asyncio.wait_for(self._reader.readline(), 10)
+                    return resp.strip() == b"ok"
+                except (TimeoutError, OSError) as err:
+                    self._writer = None
+                    if attempt:
+                        raise InjectConnectionError(
+                            f"Cannot reach {self.host}:{self.port}: {err}"
+                        ) from err
+        return False
 
     async def async_send_key(self, action: str) -> None:
-        """Send a remote key: dpad_up/down/left/right, select, back, home,
-        menu, sleep, power."""
-        await self._request("POST", f"{self._base}/v1/FireTV?action={action}")
+        """Send a named key action (see KEYCODES)."""
+        code = KEYCODES.get(action)
+        if code is None:
+            raise InjectConnectionError(f"Unknown action: {action}")
+        if not await self._send(f"KEY {code}"):
+            raise InjectConnectionError(f"Daemon rejected KEY {code}")
 
-    async def async_send_media(
-        self, action: str, body: dict[str, Any] | None = None
-    ) -> None:
-        """Send a media command: play (toggle) or scan."""
-        await self._request(
-            "POST", f"{self._base}/v1/media?action={action}", json=body
-        )
-
-    async def async_send_text(self, text: str) -> None:
-        """Type a string into the focused input field."""
-        await self._request(
-            "POST", f"{self._base}/v1/FireTV/keyboard", json={"text": text}
-        )
-
-    async def async_launch_app(self, package: str) -> None:
-        """Launch an installed app by package name."""
-        await self._request(
-            "POST",
-            f"{self._base}/v1/FireTV/app/",
-            json={"packageName": package},
-        )
-
-    async def async_status(self) -> dict[str, Any]:
-        """Return device status; doubles as a token validity check."""
-        result = await self._request("GET", f"{self._base}/v1/FireTV/status")
-        return result or {}
+    async def async_check(self) -> bool:
+        """Return True when the daemon is reachable."""
+        try:
+            async with self._lock:
+                self._reader, self._writer = await asyncio.wait_for(
+                    asyncio.open_connection(self.host, self.port), 5
+                )
+            return True
+        except (TimeoutError, OSError):
+            self._writer = None
+            return False

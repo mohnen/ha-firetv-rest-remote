@@ -3,23 +3,14 @@
     "step": {
       "user": {
         "title": "Connect to Fire TV",
-        "description": "Enter the Fire TV's IP address. On submit the TV shows a 4-digit PIN.",
+        "description": "Enter the Fire TV's IP address. The inject daemon must be running on it (see README).",
         "data": {
-          "host": "Host",
-          "friendly_name": "Remote name shown on the TV"
-        }
-      },
-      "pin": {
-        "title": "Enter PIN",
-        "description": "Enter the 4-digit PIN shown on the TV.",
-        "data": {
-          "pin": "PIN"
+          "host": "Host"
         }
       }
     },
     "error": {
-      "cannot_connect": "Failed to connect",
-      "invalid_auth": "Invalid authentication",
+      "cannot_connect": "Failed to connect — is inject.jar running on the device?",
       "unknown": "Unexpected error"
     },
     "abort": {
