@@ -27,17 +27,25 @@ reflection. Unlike scrcpy, this uses a line-based TCP protocol, so no
 remote press → Harmony hub → HA (this integration) → TCP :16999 → inject daemon → UI
 ```
 
-## Device setup (once per boot)
+## Device setup
 
-With adb access to the stick (`.132` in this network is already authorized):
+The integration ships `inject.jar` inside the package and can install + start
+it itself over adb (`adb-shell`). Requirements on the stick:
 
-```powershell
-.\device\install-daemon.ps1 -FireTvHost 192.168.178.17
-```
+- **ADB debugging over network enabled** (`Settings → My Fire TV → Developer
+  Options → ADB debugging`); it survives reboots on Fire OS.
+- **One-time authorization:** the first time HA connects, the TV shows an
+  "Allow USB debugging?" prompt — check *always allow*. Until then the
+  integration logs a warning and can't start the daemon.
 
-pushes `inject.jar` and starts the daemon. The daemon dies when the stick
-reboots — re-run the script (autostart on-device is a TODO; Fire OS has no
-init.d and the jar needs shell uid).
+After that the watchdog is automatic: whenever `:16999` is dead (stick
+reboot, crash) the next command (or the setup probe) pushes the jar and
+relaunches it — self-healing in seconds. Nothing on an unrooted Fire TV can
+truly autostart a shell-uid process, which is why this lives here and not on
+the stick.
+
+`device/install-daemon.ps1` remains as a manual path via the `.132` jump host
+(whose adb is already authorized).
 
 ## Install (HACS)
 

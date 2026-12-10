@@ -8,8 +8,8 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST
 
-from .api import InjectClient
 from .const import DOMAIN
+from .device import FireTVDevice
 
 
 class FireTVRestRemoteConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -20,12 +20,12 @@ class FireTVRestRemoteConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Ask for the Fire TV host and probe the inject daemon."""
+        """Ask for the Fire TV host and probe/revive the inject daemon."""
         errors: dict[str, str] = {}
         if user_input is not None:
             host = user_input[CONF_HOST].strip()
-            client = InjectClient(host)
-            if await client.async_check():
+            device = FireTVDevice(self.hass, host)
+            if await device.async_check():
                 await self.async_set_unique_id(host)
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(

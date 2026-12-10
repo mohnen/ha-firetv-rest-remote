@@ -70,6 +70,7 @@ class InjectClient:
                     resp = await asyncio.wait_for(self._reader.readline(), 10)
                     return resp.strip() == b"ok"
                 except (TimeoutError, OSError) as err:
+                    self._reader = None
                     self._writer = None
                     if attempt:
                         raise InjectConnectionError(
@@ -94,5 +95,6 @@ class InjectClient:
                 )
             return True
         except (TimeoutError, OSError):
+            self._reader = None
             self._writer = None
             return False

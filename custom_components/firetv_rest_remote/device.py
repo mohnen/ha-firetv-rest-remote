@@ -1,0 +1,35 @@
+"""Device supervisor: inject TCP client plus adb watchdog."""
+
+from __future__ import annotations
+
+from homeassistant.core import HomeAssistant
+
+from .api import DEFAULT_PORT, InjectClient, InjectConnectionError
+from .daemon import AdbDaemon
+
+
+class FireTVDevice:
+    """Sends keys via the inject daemon, reviving it over adb if needed."""
+
+    def __init__(self, hass: HomeAssistant, host: str) -> None:
+        """Initialise the device."""
+        self.host = host
+        self.client = InjectClient(host, DEFAULT_PORT)
+        self.daemon = AdbDaemon(hass, host, DEFAULT_PORT)
+
+    async def async_check(self) -> bool:
+        """True when the daemon answers (after one adb revive attempt)."""
+        if await self.client.async_check():
+            return True
+        if await self.daemon.async_ensure_daemon():
+            return await self.client.async_check()
+        return False
+
+    async def async_send_key(self, action: str) -> None:
+        """Send a key action, relaunching the daemon once on failure."""
+        try:
+            await self.client.async_send_key(action)
+        except InjectConnectionError:
+            if not await self.daemon.async_ensure_daemon():
+                raise
+            await self.client.async_send_key(action)
