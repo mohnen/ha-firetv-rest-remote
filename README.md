@@ -119,12 +119,6 @@ uv sync
 uv run ruff check custom_components
 ```
 
-### Deploying to Home Assistant (private repo)
-
-`deploy.ps1` pushes `custom_components/firetv_rest_remote` to HA over SMB via
-the `192.168.178.132` jump host — see its header for the env vars it takes.
-Restart HA after deploying; Python changes need a full restart.
-
 ### Rebuilding the daemon jar
 
 Needs a JDK + `r8` (`com.android.tools:r8`):
