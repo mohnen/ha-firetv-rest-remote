@@ -16,7 +16,9 @@
  *   KEY <keycode>    press+release Android keycode (e.g. KEY 20 = DPAD_DOWN)
  *   DOWN <keycode>   key-down only
  *   UP <keycode>     key-up only
- * Each accepted line is answered "ok\n"; unknown lines get "err\n".
+ *   STATE            answers "awake"/"asleep" (IPowerManager.isInteractive)
+ * Each accepted KEY/DOWN/UP line is answered "ok\n"; unknown lines get
+ * "err\n". STATE reports wakefulness so clients need no adb round-trip.
  */
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -101,7 +103,7 @@ public final class InjectServer {
                 String line;
                 while ((line = in.readLine()) != null) {
                     try {
-                        out.write((handle(line.trim()) ? "ok\n" : "err\n")
+                        out.write((handle(line.trim()) + "\n")
                                 .getBytes(StandardCharsets.UTF_8));
                         out.flush();
                     } catch (Exception e) {
@@ -114,31 +116,69 @@ public final class InjectServer {
             }
         }
 
-        private boolean handle(String line) throws Exception {
+        private String handle(String line) throws Exception {
             if (line.isEmpty()) {
-                return true;
+                return "ok";
+            }
+            if (line.equalsIgnoreCase("STATE")) {
+                return powerState();
             }
             int sp = line.indexOf(' ');
             if (sp < 0) {
-                return false;
+                return "err";
             }
             String cmd = line.substring(0, sp).toUpperCase();
             int code;
             try {
                 code = Integer.parseInt(line.substring(sp + 1).trim());
             } catch (NumberFormatException e) {
-                return false;
+                return "err";
             }
             switch (cmd) {
                 case "KEY":
                     press(code, ACTION_DOWN);
-                    return press(code, ACTION_UP);
+                    return press(code, ACTION_UP) ? "ok" : "err";
                 case "DOWN":
-                    return press(code, ACTION_DOWN);
+                    return press(code, ACTION_DOWN) ? "ok" : "err";
                 case "UP":
-                    return press(code, ACTION_UP);
+                    return press(code, ACTION_UP) ? "ok" : "err";
                 default:
-                    return false;
+                    return "err";
+            }
+        }
+
+        // IPowerManager.isInteractive() via the power binder — no Context
+        // needed, so no ActivityThread/Looper setup like scrcpy's.
+        private String powerState() {
+            try {
+                Class<?> smCls = Class.forName("android.os.ServiceManager");
+                Object binder = smCls
+                        .getDeclaredMethod("getService", String.class)
+                        .invoke(null, "power");
+                Class<?> ibinderCls = Class.forName("android.os.IBinder");
+                Class<?> stubCls = Class
+                        .forName("android.os.IPowerManager$Stub");
+                Object pm = stubCls
+                        .getDeclaredMethod("asInterface", ibinderCls)
+                        .invoke(null, binder);
+                boolean interactive = (Boolean) Class
+                        .forName("android.os.IPowerManager")
+                        .getDeclaredMethod("isInteractive")
+                        .invoke(pm);
+                return interactive ? "awake" : "asleep";
+            } catch (Throwable t) {
+                // Fallback: dumpsys works for the shell uid too.
+                try {
+                    Process p = Runtime.getRuntime()
+                            .exec(new String[]{"sh", "-c",
+                                    "dumpsys power | grep mWakefulness="});
+                    String out = new String(p.getInputStream().readAllBytes(),
+                            StandardCharsets.UTF_8);
+                    return out.contains("mWakefulness=Awake")
+                            ? "awake" : "asleep";
+                } catch (Throwable t2) {
+                    return "err";
+                }
             }
         }
 

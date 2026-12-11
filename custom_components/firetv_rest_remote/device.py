@@ -25,6 +25,13 @@ class FireTVDevice:
             return await self.client.async_check()
         return False
 
+    async def async_power_state(self) -> bool | None:
+        """True awake / False standby / None unreachable, via the daemon."""
+        state = await self.client.async_power_state()
+        if state is None and await self.daemon.async_ensure_daemon():
+            state = await self.client.async_power_state()
+        return state
+
     async def async_send_key(self, action: str) -> None:
         """Send a key action, relaunching the daemon once on failure."""
         try:

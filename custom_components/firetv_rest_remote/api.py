@@ -61,7 +61,7 @@ class InjectClient:
         self._writer: asyncio.StreamWriter | None = None
         self._lock = asyncio.Lock()
 
-    async def _send(self, line: str) -> bool:
+    async def _send(self, line: str) -> str | None:
         """Send one command line, reconnecting once on failure."""
         async with self._lock:
             for attempt in range(2):
@@ -73,7 +73,7 @@ class InjectClient:
                     self._writer.write(line.encode() + b"\n")
                     await self._writer.drain()
                     resp = await asyncio.wait_for(self._reader.readline(), 10)
-                    return resp.strip() == b"ok"
+                    return resp.strip().decode()
                 except (TimeoutError, OSError) as err:
                     self._reader = None
                     self._writer = None
@@ -81,15 +81,27 @@ class InjectClient:
                         raise InjectConnectionError(
                             f"Cannot reach {self.host}:{self.port}: {err}"
                         ) from err
-        return False
+        return None
 
     async def async_send_key(self, action: str) -> None:
         """Send a named key action (see KEYCODES)."""
         code = KEYCODES.get(action)
         if code is None:
             raise InjectConnectionError(f"Unknown action: {action}")
-        if not await self._send(f"KEY {code}"):
+        if await self._send(f"KEY {code}") != "ok":
             raise InjectConnectionError(f"Daemon rejected KEY {code}")
+
+    async def async_power_state(self) -> bool | None:
+        """True awake / False standby, via the daemon's STATE command."""
+        try:
+            resp = await self._send("STATE")
+        except InjectConnectionError:
+            return None
+        if resp == "awake":
+            return True
+        if resp == "asleep":
+            return False
+        return None
 
     async def async_check(self) -> bool:
         """Return True when the daemon is reachable."""
