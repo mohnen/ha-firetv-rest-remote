@@ -36,6 +36,9 @@ public final class InjectServer {
     private static final int ACTION_UP = 1;
     // InputManager.INJECT_INPUT_EVENT_MODE_ASYNC
     private static final int INJECT_ASYNC = 0;
+    // serializes command handling across all client connections so
+    // a KEY's down/up pair can never be split by another socket
+    private static final Object INJECT_LOCK = new Object();
 
     public static void main(String[] args) throws Exception {
         exemptHiddenApis();
@@ -102,14 +105,17 @@ public final class InjectServer {
                 OutputStream out = s.getOutputStream();
                 String line;
                 while ((line = in.readLine()) != null) {
-                    try {
-                        out.write((handle(line.trim()) + "\n")
-                                .getBytes(StandardCharsets.UTF_8));
-                        out.flush();
-                    } catch (Exception e) {
-                        out.write("err\n".getBytes(StandardCharsets.UTF_8));
-                        out.flush();
+                    String reply;
+                    synchronized (INJECT_LOCK) {
+                        try {
+                            reply = handle(line.trim());
+                        } catch (Exception e) {
+                            reply = "err";
+                        }
                     }
+                    out.write((reply + "\n")
+                            .getBytes(StandardCharsets.UTF_8));
+                    out.flush();
                 }
             } catch (Exception ignored) {
                 // client went away
