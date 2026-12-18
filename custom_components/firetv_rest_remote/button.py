@@ -2,15 +2,24 @@
 
 from __future__ import annotations
 
+import logging
+import time
+
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import FireTVRestRemoteConfigEntry
-from .api import KEYCODES, InjectConnectionError
+from .api import KEYCODES, InjectConnectionError, InjectUncertainError
 from .const import DOMAIN
 from .device import FireTVDevice
+
+_LOGGER = logging.getLogger(__name__)
+
+# Harmony hold-repeat refires the command; presses this close together
+# are treated as the same key press.
+DEBOUNCE_SECONDS = 0.4
 
 _FRIENDLY = {
     "dpad_up": "Direction Up",
@@ -72,6 +81,7 @@ class FireTVKeyButton(ButtonEntity):
         """Initialise the button."""
         self._device = device
         self._action = action
+        self._last_press = 0.0
         self._attr_unique_id = f"{entry.entry_id}_{action}"
         self._attr_name = _FRIENDLY.get(action, action)
         self._attr_device_info = DeviceInfo(
@@ -79,9 +89,18 @@ class FireTVKeyButton(ButtonEntity):
         )
 
     async def async_press(self) -> None:
-        """Inject the key."""
+        """Inject the key; drop hold-repeat duplicates within the window."""
+        now = time.monotonic()
+        if now - self._last_press < DEBOUNCE_SECONDS:
+            _LOGGER.debug(
+                "Ignoring repeat of %s %.0f ms after previous press",
+                self._action,
+                (now - self._last_press) * 1000,
+            )
+            return
+        self._last_press = now
         try:
             await self._device.async_send_key(self._action)
-        except InjectConnectionError:
+        except (InjectConnectionError, InjectUncertainError):
             self._attr_available = False
             raise

@@ -50,6 +50,13 @@ class InjectConnectionError(Exception):
     """The inject daemon could not be reached or rejected the command."""
 
 
+class InjectUncertainError(Exception):
+    """The command may have reached the daemon but the reply was lost.
+
+    Never resent: a resend could execute the key a second time.
+    """
+
+
 class InjectClient:
     """Persistent TCP client for the inject daemon."""
 
@@ -72,8 +79,6 @@ class InjectClient:
                         )
                     self._writer.write(line.encode() + b"\n")
                     await self._writer.drain()
-                    resp = await asyncio.wait_for(self._reader.readline(), 10)
-                    return resp.strip().decode()
                 except (TimeoutError, OSError) as err:
                     self._reader = None
                     self._writer = None
@@ -81,6 +86,16 @@ class InjectClient:
                         raise InjectConnectionError(
                             f"Cannot reach {self.host}:{self.port}: {err}"
                         ) from err
+                    continue
+                try:
+                    resp = await asyncio.wait_for(self._reader.readline(), 10)
+                except (TimeoutError, OSError) as err:
+                    self._reader = None
+                    self._writer = None
+                    raise InjectUncertainError(
+                        f"Reply lost from {self.host}:{self.port}: {err}"
+                    ) from err
+                return resp.strip().decode()
         return None
 
     async def async_send_key(self, action: str) -> None:
@@ -95,7 +110,7 @@ class InjectClient:
         """True awake / False standby, via the daemon's STATE command."""
         try:
             resp = await self._send("STATE")
-        except InjectConnectionError:
+        except (InjectConnectionError, InjectUncertainError):
             return None
         if resp == "awake":
             return True

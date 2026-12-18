@@ -11,7 +11,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import FireTVRestRemoteConfigEntry
-from .api import InjectConnectionError
+from .api import InjectConnectionError, InjectUncertainError
 from .const import DOMAIN
 from .device import FireTVDevice
 
@@ -70,6 +70,9 @@ class FireTVRemoteEntity(RemoteEntity):
             for cmd in command:
                 try:
                     await self._device.async_send_key(cmd)
-                except InjectConnectionError as err:
+                except (
+                    InjectConnectionError,
+                    InjectUncertainError,
+                ) as err:
                     self._attr_available = False
                     raise err

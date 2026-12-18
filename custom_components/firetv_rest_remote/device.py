@@ -2,10 +2,19 @@
 
 from __future__ import annotations
 
+import logging
+
 from homeassistant.core import HomeAssistant
 
-from .api import DEFAULT_PORT, InjectClient, InjectConnectionError
+from .api import (
+    DEFAULT_PORT,
+    InjectClient,
+    InjectConnectionError,
+    InjectUncertainError,
+)
 from .daemon import AdbDaemon
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class FireTVDevice:
@@ -36,6 +45,12 @@ class FireTVDevice:
         """Send a key action, relaunching the daemon once on failure."""
         try:
             await self.client.async_send_key(action)
+        except InjectUncertainError:
+            _LOGGER.warning(
+                "Key '%s' may have reached the daemon; not resending",
+                action,
+            )
+            raise
         except InjectConnectionError:
             if not await self.daemon.async_ensure_daemon():
                 raise

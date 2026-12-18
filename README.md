@@ -103,6 +103,11 @@ Key commands: `dpad_up/down/left/right`, `select`, `back`, `home`, `menu`,
 
 `remote.turn_on` sends `power`, `remote.turn_off` sends `sleep`.
 
+Button presses ignore an identical repeat within 400 ms — a guard against
+hold-repeat sources like the Harmony remote refiring a command while a button
+is held. `remote.send_command` is unaffected, so scripted rapid repeats still
+work.
+
 ## Tested on
 
 - **Amazon Fire TV Omni series** (Fire OS 9) — full key set including
